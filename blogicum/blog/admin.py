@@ -1,6 +1,6 @@
 from django.contrib import admin
-from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Count
 
 from .models import Category, Location, Post, User
 
@@ -12,16 +12,17 @@ class UserAdmin(BaseUserAdmin):
     list_display = ('id', 'username', 'email', 'first_name',
                     'last_name', 'posts_count')
     search_fields = ('username', 'email')
-    list_filter = ('username', 'email')
     list_display_links = ('username', 'id')
-    fieldsets = (
-        (None, {'fields': ('username', 'email', 'password')}),
-        ('Личная информация', {'fields': ('first_name', 'last_name')})
-    )
 
-    @admin.display(description='Постов у пользователя')
+    def get_queryset(self, request):
+        users = super().get_queryset(request)
+        return users.annotate(_posts_count=Count('posts'))
+
+    @admin.display(
+        description='Постов у пользователя', ordering='_posts_count'
+    )
     def posts_count(self, obj):
-        return obj.posts.count()
+        return obj._posts_count
 
 
 @admin.register(Post)
@@ -52,8 +53,3 @@ class LocationAdmin(admin.ModelAdmin):
     list_editable = ('is_published', )
     list_filter = ('created_at', )
     empty_value_display = '-пусто-'
-
-
-admin.site.unregister(Group)
-
-
